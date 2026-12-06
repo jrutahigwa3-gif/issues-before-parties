@@ -95,7 +95,7 @@ async function write(path,data,done){if(!db)return say("The shared data is not a
 const newId=()=>db?db.collection("entries").doc().id:"x";
 function field(label,el){return h("label",{},label,el)}
 const inp=(p={})=>h("input",{maxLength:200,...p});
-const sel=(opts,p={})=>h("select",p,opts.map(o=>Array.isArray(o)?h("option",{value:o[0]},o[1]):h("option",{value:o},o)));
+const sel=(opts,p={})=>{const{value,...rest}=p,e=h("select",rest,opts.map(o=>Array.isArray(o)?h("option",{value:o[0]},o[1]):h("option",{value:o},o)));if(value!=null)e.value=value;return e};
 function form(id,fields,label,submit){const b=h("button",{class:"main",type:"submit",disabled:!canWrite},label);
  return h("form",{id,onsubmit:async ev=>{ev.preventDefault();b.disabled=true;const ok=await submit();b.disabled=false;if(ok){ev.target.reset();document.activeElement.blur();render()}}},fields,h("div",{class:"row"},b))}
 
