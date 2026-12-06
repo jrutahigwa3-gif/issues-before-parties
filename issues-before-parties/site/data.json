@@ -1,0 +1,120 @@
+{
+ "saved": "2026-12-05",
+ "docs": [
+  {
+   "collection": "countries",
+   "id": "united-kingdom",
+   "data": {
+    "at": 1796376700000,
+    "name": "United Kingdom"
+   }
+  },
+  {
+   "collection": "parties",
+   "id": "united-kingdom-labour",
+   "data": {
+    "at": 1796376700000,
+    "country": "united-kingdom",
+    "name": "Labour"
+   }
+  },
+  {
+   "collection": "entries",
+   "id": "lab-food",
+   "data": {
+    "at": 1796376700001,
+    "cat": "Prices and cost of living",
+    "country": "united-kingdom",
+    "issue": "Food prices",
+    "options": [
+     "Lower import taxes or trade barriers"
+    ],
+    "org": "Pilot starter entry (AI-assisted)",
+    "page": "118",
+    "party": "united-kingdom-labour",
+    "text": "Says it will seek a veterinary agreement with the EU to prevent unnecessary border checks and help tackle the cost of food.",
+    "type": "says",
+    "url": "https://labour.org.uk/wp-content/uploads/2024/06/Change-Labour-manifesto-2024-screen-reader.pdf",
+    "value": ""
+   }
+  },
+  {
+   "collection": "entries",
+   "id": "lab-homes",
+   "data": {
+    "at": 1796376700002,
+    "cat": "Prices and cost of living",
+    "country": "united-kingdom",
+    "issue": "Housing",
+    "options": [
+     "Build more homes"
+    ],
+    "org": "Pilot starter entry (AI-assisted)",
+    "page": "36-37",
+    "party": "united-kingdom-labour",
+    "text": "Promises 1.5 million new homes in England over the parliament, with mandatory housing targets restored.",
+    "type": "says",
+    "url": "https://labour.org.uk/wp-content/uploads/2024/06/Change-Labour-manifesto-2024-screen-reader.pdf",
+    "value": ""
+   }
+  },
+  {
+   "collection": "entries",
+   "id": "lab-social",
+   "data": {
+    "at": 1796376700003,
+    "cat": "Prices and cost of living",
+    "country": "united-kingdom",
+    "issue": "Housing",
+    "options": [
+     "Public or social housing"
+    ],
+    "org": "Pilot starter entry (AI-assisted)",
+    "page": "39",
+    "party": "united-kingdom-labour",
+    "text": "Promises a large increase in social and affordable housebuilding, putting new social rented homes first.",
+    "type": "says",
+    "url": "https://labour.org.uk/wp-content/uploads/2024/06/Change-Labour-manifesto-2024-screen-reader.pdf",
+    "value": ""
+   }
+  },
+  {
+   "collection": "entries",
+   "id": "lab-energy",
+   "data": {
+    "at": 1796376700004,
+    "cat": "Prices and cost of living",
+    "country": "united-kingdom",
+    "issue": "Energy and fuel",
+    "options": [
+     "Invest in cheaper renewables"
+    ],
+    "org": "Pilot starter entry (AI-assisted)",
+    "page": "53",
+    "party": "united-kingdom-labour",
+    "text": "Promises a publicly owned company, Great British Energy, with 8.3 billion pounds over the parliament to invest in clean power.",
+    "type": "says",
+    "url": "https://labour.org.uk/wp-content/uploads/2024/06/Change-Labour-manifesto-2024-screen-reader.pdf",
+    "value": ""
+   }
+  },
+  {
+   "collection": "entries",
+   "id": "lab-energy-cost",
+   "data": {
+    "at": 1796376700005,
+    "cat": "Prices and cost of living",
+    "country": "united-kingdom",
+    "issue": "Energy and fuel",
+    "options": [],
+    "org": "Pilot starter entry (AI-assisted)",
+    "page": "128",
+    "party": "united-kingdom-labour",
+    "text": "The manifesto's Green Prosperity Plan names a time-limited windfall tax on oil and gas firms and borrowing as funding. This is the party's own statement, not an independent assessment.",
+    "type": "doability",
+    "url": "https://labour.org.uk/wp-content/uploads/2024/06/Change-Labour-manifesto-2024-screen-reader.pdf",
+    "value": "Cost and funding stated"
+   }
+  }
+ ]
+}

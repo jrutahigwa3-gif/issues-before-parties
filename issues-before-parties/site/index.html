@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}</style>
+<title>Issues Before Parties</title>
+<style>
+/* Layout: one column; country bar, four views, ledger-style issue rows */
+:root{--bg:#f3f5f8;--card:#fff;--fg:#17202e;--mute:#566277;--line:#d5dbe5;--accent:#2347c5;--on:#fff;--ok:#17714a;--warn:#8a5a00;--bad:#a3262c;
+--head:"Space Grotesk",system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151f;--card:#18202d;--fg:#e8edf6;--mute:#a3aec2;--line:#2e394b;--accent:#8ea6ff;--on:#0d1424;--ok:#6fd3a4;--warn:#e9b95a;--bad:#ff9a9e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151f;--card:#18202d;--fg:#e8edf6;--mute:#a3aec2;--line:#2e394b;--accent:#8ea6ff;--on:#0d1424;--ok:#6fd3a4;--warn:#e9b95a;--bad:#ff9a9e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+main{max-width:760px;margin:0 auto;padding-block:20px 60px;padding-inline:16px;display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--head);margin:0;line-height:1.2;text-wrap:balance}h1{font-size:28px}h2{font-size:19px;margin-top:8px}h3{font-size:16px}
+p{margin:0}.mute{color:var(--mute);font-size:13.5px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 11px;max-width:100%}
+button{cursor:pointer}button.main{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav button[aria-pressed="true"],#mode button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.entry{border-top:1px solid var(--line);padding-top:9px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.tag{font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:99px;padding:0 8px}
+.kind{background:var(--accent);color:var(--on);border-color:var(--accent)}.res{color:var(--fg)}
+.verified{color:var(--ok)}.unverified{color:var(--warn)}.disputed,.rejected{color:var(--bad)}
+a{color:var(--accent)}summary{cursor:pointer;font-weight:600}
+label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mute)}label>*{color:var(--fg)}
+label.check{flex-direction:row;gap:7px;align-items:center;color:var(--fg);font-size:14px}
+form{display:flex;flex-direction:column;gap:9px;margin-top:9px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+#msg{position:sticky;bottom:12px;background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:6px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap">
+</head>
+<body>
+<main>
+<header><h1>Issues Before Parties</h1><p class="mute">Choose what matters to you, then see what parties say and what they have done. Pilot version.</p></header>
+<div id="banner" class="box" role="status" hidden></div>
+<div id="account"></div>
+<div class="row"><select id="country" aria-label="Country"></select><button id="addC">Add a country</button></div>
+<div id="cform"></div>
+<div class="row" id="mode" role="group" aria-label="Mode"></div>
+<nav class="row" id="nav"></nav>
+<p id="state" class="mute">Connecting to the shared data…</p>
+<section id="view" style="display:flex;flex-direction:column;gap:12px"></section>
+<div id="msg" role="status" hidden></div>
+</main>
+<script src="config.js"></script>
+<script src="adapter.js"></script>
+<script>
+const T=[
+["Money and jobs",[["Wages","Legal minimum wage|Raise the minimum wage|Market pay with top-ups|Sector-wide bargaining","Higher pay against possible effects on hiring and prices"],["Job security","Stronger dismissal protection|Flexible contracts|Unemployment insurance","Security for workers against ease of hiring"],["Taxes","Lower income tax|Higher tax on high earners|Wealth or property tax|Broader sales tax","Revenue for services against incentives and who pays"],["Public jobs and training","Public works|Apprenticeships and training|Support for small businesses","Budget cost against jobs and skills"]]],
+["Prices and cost of living",[["Food prices","Price caps|Subsidies for farmers or consumers|Lower import taxes or trade barriers|Support for local producers|Cash support for poor households","Cheaper food now against budget cost, supply and producers' incomes"],["Housing","Build more homes|Rent controls|Housing benefits|Public or social housing","Lower costs against supply, public spending and who gets help"],["Energy and fuel","Subsidies|Lower fuel taxes|Invest in cheaper renewables|Market prices with support for the poor","Low prices against budget cost and emissions"],["Imports versus local goods","Open to cheap imports|Tariffs or quotas|Support local production","Lowest prices against local jobs and producers"],["Roads and transport","Build and repair roads|Expand public transport|Subsidise fares|Tolls and user fees","Better and cheaper travel against budget cost, land use and who pays"],["Internet access","Public investment in networks|Private competition|Subsidies for poor or remote users|Lower taxes on data and devices","Wider, cheaper access against public cost and private investment"]]],
+["Land and food",[["Land ownership","Individual titles|Community ownership|State leases|Limits on holding size","Security and investment against access and flexibility"],["Farming support","Price guarantees or import protection|Direct payments|Irrigation, roads and research|No support","Farmer incomes against budget cost and food prices"],["Food security","Grow more at home|Rely on trade|Keep food reserves","Supply security against cost"],["Farming and environment","Intensive farming|Sustainable methods|Rules on chemicals and water","Short-term yields against soil and water"]]],
+["Health",[["Who pays","Tax-funded system|Compulsory insurance|Mix with private providers","Access against taxes, waiting and choice"],["Medicines","Cheaper generics|Negotiate prices|Longer patents|Research grants","Lower prices now against new medicines"],["Prevention or treatment","More on prevention|More on hospitals","Long-term health against immediate need"],["Water and sanitation","Public provision|Private or mixed provision|Subsidised basic supply|Charges that cover costs","Affordable safe water against the cost of building and maintaining the system"]]],
+["Education",[["Who provides","State schools|Private schools|Vouchers","Equal access against choice"],["Cost to families","Free through secondary|Fees with grants|Student loans","Access against spending and debt"],["What is taught","Academic focus|Vocational skills","Preparation for study against work"]]],
+["Security and justice",[["Policing","More officers|Community policing|Prevention programmes","Visible order against cost and trust"],["Punishment","Longer sentences|Rehabilitation|Alternatives to prison","Deterrence against cost and reoffending"],["Access to courts","Legal aid|Faster courts|Local dispute resolution","Fair access against cost and consistency"]]],
+["Environment",[["Climate action","Carbon price|Regulation|Clean energy subsidies|Slower transition","Lower emissions against short-term costs"],["Forests, land and water","Strict protection|Sustainable use|Allow clearing","Nature against land for people and income"]]],
+["Trade and borders",[["Trade","Free-trade deals|Tariffs on selected goods|Quotas","Cheaper goods and exports against protection"],["Immigration","More open|Skills-based|Stricter limits","Labour and growth against pressure on services"],["Refugees","Generous protection|Limited numbers|Support near home country","Humanitarian duty against capacity"]]],
+["Rights and freedoms",[["Speech and media","Broad protection|Limits on harmful speech|State media","Open debate against protection from harm"],["Privacy","Strong privacy limits|Wider monitoring","Safety against personal freedom"]]],
+["How government is run",[["Elections","Winner takes all|Proportional|Mixed","Clear governments against seats matching votes"],["Central or local power","Strong national government|More local power","Consistency against local control"],["Corruption","Independent watchdogs|Open spending records|Tougher penalties","Cleaner government against cost and misuse"]]]
+].map(([name,is])=>({name,issues:is.map(([n,o,t])=>({name:n,options:o.split("|"),trade:t}))}));
+const TYPES={says:"Promise",votes:"Votes",delivered:"Delivered",doability:"Can it be done?"};
+const SRC=["Manifesto","Parliament or legislature record","Government data","News report","Study or research","Other"];
+const VALUES={votes:["Matches promise","Against promise","Mixed","No record"],delivered:["Kept","Partly kept","Not kept","Too early","Cannot be tested"],doability:["Cost and funding stated","Partly stated","Not stated","Experts disagree"]};
+
+const $=id=>document.getElementById(id);
+function h(tag,props,...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k.startsWith("on"))e[k]=v;else if(k==="class")e.className=v;else if(k in e)e[k]=v;else e.setAttribute(k,v)}e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e}
+let db=null,uid=null,reviewer=false,canWrite=true;
+const D={countries:[],categories:[],parties:[],entries:[],reviews:[],flags:[]};
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let country=store.get("country",""),tab="match",picks=store.get("picks",{}),onlyVer=false,mode="user",editing=null,openCat="Prices and cost of living",pending=false;
+let timer;function say(t){const m=$("msg");m.textContent=t;m.hidden=false;clearTimeout(timer);timer=setTimeout(()=>m.hidden=true,5000)}
+const slug=s=>s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+
+function cats(){const list=T.map(c=>({name:c.name,issues:c.issues.map(i=>({...i}))}));
+ for(const x of D.categories.filter(x=>x.country===country&&status(x)!=="rejected")){let c=list.find(c=>c.name.toLowerCase()===String(x.name).toLowerCase());if(!c)list.push(c={name:String(x.name),issues:[],added:true});
+  if(!c.issues.some(i=>i.name.toLowerCase()===String(x.issue).toLowerCase()))c.issues.push({note:mark(x),name:String(x.issue),options:[].concat(x.options||[]).map(String),trade:String(x.trade||""),added:true})}
+ return list}
+const key=(c,i)=>c+" / "+i;
+const parties=()=>D.parties.filter(p=>p.country===country&&status(p)!=="rejected");
+function status(e){const r=D.reviews.find(r=>r.id===e.id);if(r&&r.rev===e.at){const later=D.flags.some(f=>f.entry===e.id&&f.at>r.at);return later&&r.status==="verified"?"disputed":r.status}
+ return D.flags.some(f=>f.entry===e.id)?"disputed":"unverified"}
+const editsOf=e=>D.entries.filter(x=>x.replaces===e.id&&status(x)!=="rejected");
+const replaced=(e,seen=new Set())=>{if(seen.has(e.id))return false;seen.add(e.id);return editsOf(e).some(x=>status(x)==="verified"||status(e)!=="verified"||replaced(x,seen))};
+const pendingEdit=e=>{const o=e.replaces&&D.entries.find(x=>x.id===e.replaces);return!!o&&status(o)==="verified"&&status(e)!=="verified"};
+const current=e=>status(e)!=="rejected"&&!replaced(e);
+const usable=e=>current(e)&&!pendingEdit(e)&&(!onlyVer||status(e)==="verified");
+const mark=x=>status(x)==="verified"?"":" ("+status(x)+")";
+
+async function write(path,data,done){if(!db)return say("The shared data is not available in this view.");
+ try{await db.doc(path).set(data);say(done);return true}catch(err){say(err.code==="invalid_argument"?"Not saved. Check that you are signed in and allowed to do this.":err.code==="quota_exceeded"?"Not saved. The database is full.":"Not saved. Try again shortly.");return false}}
+const newId=()=>db?db.collection("entries").doc().id:"x";
+function field(label,el){return h("label",{},label,el)}
+const inp=(p={})=>h("input",{maxLength:200,...p});
+const sel=(opts,p={})=>h("select",p,opts.map(o=>Array.isArray(o)?h("option",{value:o[0]},o[1]):h("option",{value:o},o)));
+function form(id,fields,label,submit){const b=h("button",{class:"main",type:"submit",disabled:!canWrite},label);
+ return h("form",{id,onsubmit:async ev=>{ev.preventDefault();b.disabled=true;const ok=await submit();b.disabled=false;if(ok){ev.target.reset();document.activeElement.blur();render()}}},fields,h("div",{class:"row"},b))}
+
+function entryEl(e,withContext){const p=D.parties.find(p=>p.id===e.party),s=status(e),url=String(e.url||"");
+ const flags=D.flags.filter(f=>f.entry===e.id),r=D.reviews.find(r=>r.id===e.id);
+ return h("div",{class:"entry"},h("div",{class:"row"},h("strong",{},p?p.name+mark(p):"Unknown party"),h("span",{class:"tag kind"},TYPES[e.type]||"Information"),e.value&&h("span",{class:"tag res"},String(e.value)),h("span",{class:"tag "+s},s),e.src&&h("span",{class:"tag res"},String(e.src))),
+  withContext&&h("span",{class:"mute"},key(e.cat,e.issue)),
+  h("p",{},String(e.text||"")),
+  [].concat(e.options||[]).length>0&&h("span",{class:"mute"},"Counts as: "+[].concat(e.options).join(", ")),
+  h("span",{class:"mute"},url.startsWith("https://")?h("a",{href:url,target:"_blank",rel:"noopener"},"Source"):"No source link",e.page?", page "+e.page:"",e.date?", dated "+e.date:"",". Added by: "+(e.org||"not stated")),
+  r&&r.note&&r.rev===e.at&&h("span",{class:"mute"},"Reviewer: "+r.note),
+  flags.filter(f=>f.at>=e.at).map(f=>h("span",{class:"mute"},"Challenge: "+f.reason)),
+  e.replaces&&h("span",{class:"mute"},"Proposed edit of an earlier entry."+(pendingEdit(e)?" The verified entry stays in use until this is checked.":"")),
+  mode==="editor"&&!withContext&&canWrite&&h("div",{class:"row"},h("button",{onclick:()=>{editing=editing===e.id?null:e.id;render()}},editing===e.id?"Cancel edit":"Edit")),
+  editing===e.id&&!withContext&&editForm(e),
+  mode==="editor"&&h("details",{},h("summary",{class:"mute"},"Challenge this entry"),form("f-"+e.id,[field("What is wrong? Add a link if you can.",inp({id:"why-"+e.id,required:true,maxLength:500}))],"Send challenge",()=>write("flags/"+newId(),{entry:e.id,reason:$("why-"+e.id).value.trim(),by:uid,at:Date.now()},"Challenge recorded"))))}
+
+function editForm(e){const issue=cats().find(c=>c.name===e.cat)?.issues.find(i=>i.name===e.issue);
+ const id=k=>"ed-"+k+"-"+e.id;
+ const boxes=e.type==="says"&&issue?issue.options.map(o=>h("input",{type:"checkbox",id:id(o),value:o,checked:[].concat(e.options||[]).includes(o)})):[];
+ const val=VALUES[e.type]&&sel(VALUES[e.type],{id:id("val")});if(val)val.value=e.value;
+ return form(id("f"),[val&&field("Result",val),boxes.map(b=>h("label",{class:"check"},b,b.value)),
+  field("Corrected text",h("textarea",{id:id("text"),rows:3,required:true,maxLength:1500,defaultValue:String(e.text||"")})),
+  field("Source link (https://)",inp({id:id("url"),type:"url",required:true,pattern:"https://.*",maxLength:600,defaultValue:String(e.url||"")})),
+  field("Source type",sel(SRC,{id:id("src"),value:e.src||SRC[0]})),
+  field("Date of the source (year or date)",inp({id:id("date"),maxLength:20,defaultValue:String(e.date||"")})),
+  field("Page or reference",inp({id:id("page"),defaultValue:String(e.page||"")})),
+  field("Who is editing? (institution name, or Individual)",inp({id:id("org"),required:true,defaultValue:store.get("org","")}))],"Propose edit",async()=>{
+   const{id:old,...rest}=e;const org=$(id("org")).value.trim();store.set("org",org);
+   const ok=await write("entries/"+newId(),{...rest,replaces:old,value:val?val.value:"",options:boxes.filter(b=>b.checked).map(b=>b.value),text:$(id("text")).value.trim(),url:$(id("url")).value.trim(),page:$(id("page")).value.trim(),src:$(id("src")).value,date:$(id("date")).value.trim(),org,by:uid,at:Date.now()},"Edit saved as unverified.");
+   if(ok)editing=null;return ok})}
+
+function matchView(){const out=[];const all=cats();
+ const mine=picks[country]||(picks[country]={});const used=Object.values(mine).reduce((a,x)=>a+(x.pts||0),0);
+ out.push(h("p",{},`Spread 10 points over the issues you care about and choose an option for each. ${10-used} points left. Your choices stay in this browser.`),
+  h("label",{class:"check"},h("input",{type:"checkbox",checked:onlyVer,onchange:e=>{onlyVer=e.target.checked;render()}}),"Use verified information only"));
+ for(const c of all){const n=c.issues.filter(i=>mine[key(c.name,i.name)]?.pts).length;
+  out.push(h("details",{class:"box",open:openCat===c.name,ontoggle:e=>{if(e.target.open)openCat=c.name}},h("summary",{},c.name+(n?` (${n} chosen)`:"")),c.issues.map(i=>{const k=key(c.name,i.name),m=mine[k]||{opt:"",pts:0};
+   const save=v=>{mine[k]={...m,...v};store.set("picks",picks);openCat=c.name;render()};
+   return h("div",{class:"entry"},h("h3",{},i.name+(i.note||"")),i.trade&&h("span",{class:"mute"},"Trade-off: "+i.trade),h("div",{class:"row"},
+    sel([["","Choose an option"],...i.options.map(o=>[o,o])],{value:"",id:"o-"+k,"aria-label":i.name+" option",onchange:e=>save({opt:e.target.value})}),
+    h("span",{class:"row",style:"flex-wrap:nowrap"},h("button",{"aria-label":"Fewer points for "+i.name,disabled:!m.pts,onclick:()=>save({pts:m.pts-1})},"−"),h("strong",{},m.pts+" pts"),
+    h("button",{"aria-label":"More points for "+i.name,disabled:used>=10,onclick:()=>save({pts:m.pts+1})},"+"))))})))}
+ const chosen=Object.entries(mine).filter(([,x])=>x.pts&&x.opt),total=chosen.reduce((a,[,x])=>a+x.pts,0);
+ out.push(h("h2",{},"Your result"));
+ if(!total)out.push(h("p",{class:"mute"},"Choose an option and give it points to see how parties compare."));
+ else if(!parties().length)out.push(h("p",{},"No parties have been added for this country yet. Switch to Editor to add one."));
+ else{const res=parties().map(p=>{let cov=0,hit=0;const rel=[];for(const[k,x]of chosen){const es=D.entries.filter(e=>e.country===country&&e.party===p.id&&key(e.cat,e.issue)===k&&usable(e));rel.push(...es);
+    const s=es.filter(e=>e.type==="says"&&[].concat(e.options||[]).length);if(s.length){cov+=x.pts;if(s.some(e=>[].concat(e.options).includes(x.opt)))hit+=x.pts}}
+   return{p,cov,hit,rel}}).sort((a,b)=>b.hit-a.hit||b.cov-a.cov);
+  if(res.every(r=>r.hit<total/2))out.push(h("p",{},"No party here matches half of your points, based on the information entered so far."));
+  for(const r of res)out.push(h("div",{class:"box"},h("h3",{},r.p.name+mark(r.p)),h("div",{class:"bar"},h("i",{style:`width:${r.hit/total*100}%`})),
+   h("p",{},`Matches ${r.hit} of your ${total} points. ${total-r.cov} points could not be compared.`),
+   h("span",{class:"mute"},["votes","delivered","doability"].map(t=>TYPES[t]+": "+(r.rel.some(e=>e.type===t)?r.rel.filter(e=>e.type===t).length+" entries":"no information")).join(" · ")),
+   h("details",{},h("summary",{},"Show the evidence"),r.rel.length?r.rel.map(e=>entryEl(e,true)):h("p",{class:"mute"},"Nothing entered for your chosen issues."))));
+  out.push(h("p",{class:"mute"},"Limits: a match compares options only. It does not show whether a party is honest or able to deliver. Missing information is not the same as silence."))}
+ return out}
+
+let sc="",si="",st="says";
+function addView(){const all=cats(),ps=parties();const c=all.find(x=>x.name===sc)||all[1];sc=c.name;const i=c.issues.find(x=>x.name===si)||c.issues[0];si=i.name;
+ const checks=i.options.map(o=>h("input",{type:"checkbox",value:o,id:"opt-"+o}));
+ const out=[];if(mode==="editor"&&!canWrite)out.push(h("p",{},"Sign in as an editor to add or change entries."));
+ out.push(h("div",{class:"row"},field("Category",sel(all.map(x=>x.name),{id:"sc",value:sc,onchange:e=>{sc=e.target.value;si="";render()}})),field("Issue",sel(c.issues.map(x=>x.name),{id:"si",value:si,onchange:e=>{si=e.target.value;render()}}))));
+ out.push(h("h2",{},i.name+(i.note||"")));
+ const es=D.entries.filter(e=>e.country===country&&e.cat===sc&&e.issue===si&&current(e)).sort((a,b)=>a.at-b.at);
+ out.push(h("div",{class:"box"},es.length?es.map(e=>entryEl(e)):h("p",{class:"mute"},mode==="editor"?"Nothing entered yet. Add information with a source below.":"Nothing entered yet. Switch to Editor to add information.")));
+ if(mode!=="editor")return out;
+ out.push(h("details",{class:"box",id:"d-entry"},h("summary",{},"Add information on this issue"),!ps.length?h("p",{},"Add a party first, below."):form("fe",[
+  field("Party",sel(ps.map(p=>[p.id,p.name+mark(p)]),{id:"e-party"})),
+  field("Kind of information",sel(Object.entries(TYPES),{id:"e-type",value:st,onchange:e=>{st=e.target.value;$("vwrap").hidden=!VALUES[st];$("owrap").hidden=st!=="says";$("e-val").replaceChildren(...(VALUES[st]||[]).map(v=>h("option",{},v)))}})),
+  h("div",{id:"vwrap",hidden:!VALUES[st]},field("Result",sel(VALUES[st]||[],{id:"e-val"}))),
+  h("div",{id:"owrap",hidden:st!=="says"},h("span",{class:"mute"},"Which options does this position support? Tick none if unclear."),checks.map(b=>h("label",{class:"check"},b,b.value))),
+  field("What happened or what it says, in your own words",h("textarea",{id:"e-text",required:true,rows:3,maxLength:1500})),
+  field("Source link (https://)",inp({id:"e-url",type:"url",required:true,pattern:"https://.*",maxLength:600})),
+  field("Source type",sel(SRC,{id:"e-src"})),
+  field("Date of the source (year or date)",inp({id:"e-date",maxLength:20})),
+  field("Page or reference",inp({id:"e-page"})),
+  field("Who is adding this? (institution name, or Individual)",inp({id:"e-org",required:true,value:store.get("org",""),defaultValue:store.get("org","")}))],"Add as unverified",()=>{store.set("org",$("e-org").value.trim());
+   return write("entries/"+newId(),{country,cat:sc,issue:si,party:$("e-party").value,type:st,value:VALUES[st]?$("e-val").value:"",options:st==="says"?checks.filter(b=>b.checked).map(b=>b.value):[],text:$("e-text").value.trim(),url:$("e-url").value.trim(),page:$("e-page").value.trim(),src:$("e-src").value,date:$("e-date").value.trim(),org:$("e-org").value.trim(),by:uid,at:Date.now()},"Added. It shows as unverified.")})));
+ out.push(h("details",{class:"box",id:"d-party"},h("summary",{},"Add a party"),form("fp",[field("Party name",inp({id:"p-name",required:true}))],"Add party",()=>{const n=$("p-name").value.trim(),id=country+"-"+(slug(n)||newId());
+  if(ps.some(p=>p.id===id||p.name.toLowerCase()===n.toLowerCase())){say("That party is already listed.");return false}return write("parties/"+id,{country,name:n,by:uid,at:Date.now()},"Party added")})));
+ out.push(h("details",{class:"box",id:"d-cat"},h("summary",{},"Add a category or issue for this country"),form("fc",[
+  field("Category (type a new name or an existing one)",inp({id:"c-name",required:true})),field("Issue",inp({id:"c-issue",required:true})),
+  field("Options, separated by semicolons",inp({id:"c-opts",required:true,maxLength:600})),field("Usual trade-off",inp({id:"c-trade",maxLength:300}))],"Add issue",()=>{
+   const n=$("c-name").value.trim(),is=$("c-issue").value.trim(),o=$("c-opts").value.split(";").map(x=>x.trim()).filter(Boolean);
+   if(o.length<2){say("Give at least two options.");return false}
+   if(all.some(c=>c.name.toLowerCase()===n.toLowerCase()&&c.issues.some(i=>i.name.toLowerCase()===is.toLowerCase()))){say("That issue already exists.");return false}
+   return write("categories/"+newId(),{country,name:n,issue:is,options:o,trade:$("c-trade").value.trim(),by:uid,at:Date.now()},"Issue added")})));
+ return out}
+
+function reviewView(){const waits=x=>["unverified","disputed"].includes(status(x));
+ const items=[...D.countries.filter(c=>c.id===country).map(x=>[x,"Country: "+x.name]),...D.parties.filter(x=>x.country===country).map(x=>[x,"Party: "+x.name]),
+  ...D.categories.filter(x=>x.country===country).map(x=>[x,"Issue: "+key(x.name,x.issue)+". Options: "+[].concat(x.options||[]).join(", ")]),
+  ...D.entries.filter(e=>e.country===country&&!replaced(e)).map(x=>[x,null])].filter(([x])=>waits(x));
+ const out=[h("p",{},reviewer?"Open the source and check it before you verify. Try not to verify your own work.":"These are waiting. Only signed-in reviewers can verify.")];
+ if(!items.length)out.push(h("p",{class:"mute"},"Nothing is waiting for review."));
+ for(const[x,label]of items){const note=inp({id:"n-"+x.id,placeholder:"Reviewer note (optional)","aria-label":"Reviewer note",maxLength:500});
+  const set=v=>write("reviews/"+x.id,{status:v,note:note.value.trim(),rev:x.at,by:uid,at:Date.now()},"Marked "+v);
+  const old=x.replaces&&D.entries.find(e=>e.id===x.replaces);
+  out.push(h("div",{class:"box"},label?h("div",{class:"row"},h("strong",{},label),h("span",{class:"tag "+status(x)},status(x))):entryEl(x,true),
+   old&&h("details",{},h("summary",{},"Compare with the earlier entry"),entryEl(old,true)),
+   reviewer&&note,reviewer&&h("div",{class:"row"},h("button",{class:"main",onclick:()=>set("verified")},"Verify"),h("button",{onclick:()=>set("disputed")},"Mark disputed"),h("button",{onclick:()=>set("rejected")},"Reject"))))}
+ return out}
+
+let dl=null;
+function aboutView(){const exp=async(name,data)=>{try{await dl.save({filename:name,data:JSON.stringify(data,null,2)})}catch{say("The file was not saved.")}};
+ return[h("div",{class:"box"},h("h2",{},"How it works"),h("p",{},"Every country starts with the same blank template of categories, issues, options and trade-offs. People add parties, new issues and information with a source."),
+ h("p",{},"Users find their match and read the evidence. Editors add what is missing, propose edits and check the waiting list."),h("p",{},"New additions and edits are unverified. A reviewer checks the source and marks them verified, disputed or rejected. Editors can challenge an entry. A verified entry stays in use until an edit to it is verified."),
+ h("h3",{},"Limits"),h("p",{},"Anyone can read, including unverified entries. Only editors given an account can add, and only reviewers can verify. Promises are not records. Party matching depends on how options are worded and how entries are tagged. Contributors can bring their own slant, so read the sources.")),
+ dl&&h("div",{class:"row"},h("button",{onclick:()=>exp("blank-template.json",{template:T,entryTypes:TYPES,results:VALUES,sourceTypes:SRC})},"Download blank template"),
+  h("button",{onclick:()=>exp("country-data.json",{country,categories:cats(),parties:parties().map(({by,...p})=>p),entries:D.entries.filter(e=>e.country===country&&current(e)).map(({by,...e})=>({...e,status:status(e)}))})},"Download this country's data"))]}
+
+function render(){
+ const a=document.activeElement;
+ if($("view").contains(a)&&a.matches("input:not([type=checkbox]),textarea")){pending=true;return}
+ pending=false;
+ const cs=[...D.countries].sort((a,b)=>String(a.name).localeCompare(b.name));
+ if(cs.length&&!cs.some(c=>c.id===country))country=cs[0].id;
+ $("country").replaceChildren(...(cs.length?cs.map(c=>h("option",{value:c.id},c.name+mark(c))):[h("option",{value:""},"No countries yet")]));$("country").value=country;
+ $("addC").disabled=!db||!canWrite;$("addC").hidden=mode!=="editor";if(mode!=="editor")$("cform").replaceChildren();
+ $("mode").replaceChildren(h("span",{class:"mute"},"I am a"),...[["user","User"],["editor","Editor"]].map(([k,l])=>h("button",{"aria-pressed":String(mode===k),onclick:()=>{mode=k;editing=null;tab=k==="user"?"match":"add";render()}},l)));
+ $("nav").replaceChildren(...(mode==="user"?[["match","Find my match"],["add","Browse"],["about","How it works"]]:[["add","Add and edit"],["review","Waiting list"],["about","How it works"]]).map(([k,l])=>h("button",{"aria-pressed":String(tab===k),onclick:()=>{tab=k;render()}},l)));
+ const open=[...$("view").querySelectorAll("details[id][open]")].map(d=>d.id);
+ const body=tab==="about"?aboutView():!country?[h("p",{},"No country yet. In Editor mode, add one to get the full blank template.")]:tab==="match"?matchView():tab==="add"?addView():reviewView();
+ $("view").replaceChildren(...body.filter(Boolean));
+ for(const id of open)if($(id))$(id).open=true;
+ if(tab==="match")for(const[k,x]of Object.entries(picks[country]||{})){const s=$("o-"+k);if(s)s.value=x.opt||""}
+}
+$("view").addEventListener("focusout",()=>setTimeout(()=>{if(pending)render()},200));
+$("country").onchange=e=>{country=e.target.value;store.set("country",country);render()};
+$("addC").onclick=()=>{if($("cform").firstChild)return $("cform").replaceChildren();
+ $("cform").replaceChildren(h("div",{class:"box"},form("fco",[field("Country name",inp({id:"co-name",required:true}))],"Add country",async()=>{const n=$("co-name").value.trim(),id=slug(n)||newId();
+  if(D.countries.some(c=>c.id===id)){country=id;say("That country is already listed.")}else{if(!await write("countries/"+id,{name:n,by:uid,at:Date.now()},"Country added with the blank template. It shows as unverified."))return false;country=id}
+  store.set("country",country);$("cform").replaceChildren();tab="add";mode="editor";render();return false})))};
+render();
+(async()=>{const c=window.claude;if(!c){$("state").textContent="Open this app on claude.ai to use the shared data.";return}
+ const[d,u,x]=await Promise.all([c.use("db"),c.use("user"),c.use("downloads")]);db=d;dl=x;
+ if(u){uid=await u.id();reviewer=await u.canEdit();canWrite=(await u.can("data.write"))!==false}
+ if(!db){$("state").textContent="The shared data is not available. Try again later.";return render()}
+ const waiting=new Set(Object.keys(D));
+ const slow=setTimeout(()=>$("state").textContent="The shared data cannot be reached yet.",10000);
+ for(const name of Object.keys(D))db.collection(name).limit(1000).onSnapshot(s=>{D[name]=s.docs.map(d=>({...d.data(),id:d.id}));
+   if(!s.metadata.fromCache)waiting.delete(name);if(!waiting.size){clearTimeout(slow);$("state").textContent=""}render()},()=>{clearTimeout(slow);$("state").textContent="Some shared data could not be loaded."});
+})();
+</script>
+
+</body>
+</html>
